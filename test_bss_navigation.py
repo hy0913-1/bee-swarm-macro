@@ -8,6 +8,18 @@ from test_bss_flowers import flowers
 
 
 class RouteTests(unittest.TestCase):
+    def test_thin_wall_cannot_hide_between_sampling_points(self):
+        field=dict(FIELD,size=(200,1,200))
+        route=WalkingRoutes(field,[{'position':(.333,14,0),'size':(.01,12,40)}],padding=0)
+        self.assertFalse(route((-50,13,0),(50,13,0)))
+
+    def test_boundary_tangency_is_allowed_but_crossing_is_blocked(self):
+        route=WalkingRoutes(FIELD,[{'position':(0,14,0),'size':(4,12,4)}],padding=0)
+        self.assertTrue(route((-12,13,2),(12,13,2)))
+        self.assertFalse(route((-12,13,1.99),(12,13,1.99)))
+        self.assertTrue(route((-4,13,0),(0,13,4)))
+        self.assertFalse(route((-4,13,0),(0,13,3.99)))
+
     def test_wall_between_endpoints_is_rejected(self):
         route=WalkingRoutes(FIELD,[{'position':(6,14,0),'size':(2,12,40)}])
         self.assertFalse(route((0,13,0),(12,13,0)))

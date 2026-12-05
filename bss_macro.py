@@ -197,6 +197,8 @@ class Runner:
 
     def check(self):
         self.check_stop()
+        motion=getattr(self,'continuous_walk',None)
+        if motion is not None:motion.raise_if_failed()
         if self.settings.get('auto_reconnect_enabled') and time.monotonic()>=getattr(self,'connection_check_at',0):
             self.connection_check_at=time.monotonic()+1
             if notice:=self.reader.disconnection():
@@ -223,6 +225,7 @@ class Runner:
             time.sleep(min(.04, max(0, until-time.monotonic())))
 
     def tap(self, key):
+        self.stop_continuous_walk()
         self.check()
         self.controls.key(key, True)
         try:
@@ -231,6 +234,7 @@ class Runner:
             self.controls.key(key, False)
 
     def click(self, button):
+        self.stop_continuous_walk()
         if not button:
             raise TransientObservation('클릭할 버튼이 현재 화면에 없습니다.','ui')
         self.check()
@@ -260,6 +264,7 @@ class Runner:
         self.wait(.28)
 
     def state(self, allow_dead=False):
+        snapshot_started=time.monotonic()
         self.check()
         state = self.reader.snapshot()
         state['ant_reward']=read_ant_reward(self.reader)
@@ -311,6 +316,7 @@ class Runner:
             self.mondo_tokens = self.reader.field_tokens(field)
             self.mondo_ready = self.mondo_tracker.observe(state.get('mondo'), self.mondo_tokens, time.monotonic())
             if hasattr(self,'activity'):self.activity.observe_mondo(state,self.mondo_tokens,time.time())
+        self.last_snapshot_seconds=round(time.monotonic()-snapshot_started,4)
         return state
 
     def ensure_writer(self):
@@ -627,12 +633,42 @@ class Runner:
         self.planner.last_shop = time.monotonic()
 
     def stop_walking(self):
+        self.stop_continuous_walk()
         self.controls.movement(set())
         self.walker.reset()
         self.token_scan_at = -100000
         self.token_scan_cache = []
         self.flower_scan = None
         self.avoidance.reset()
+
+    def stop_continuous_walk(self):
+        motion=getattr(self,'continuous_walk',None)
+        if motion is not None:
+            motion.close()
+            self.walk_feedback=motion.status()
+            self.continuous_walk=None
+
+    def continuous_gather(self,state,name,field,tokens,flowers,obstacles):
+        from bss_continuous_walk import ContinuousWalk,GameWalkBackend
+        motion=getattr(self,'continuous_walk',None)
+        if motion is None:
+            factory=getattr(self,'motion_factory',None)
+            if factory is None:
+                settings=dict(self.settings)
+                factory=lambda:GameWalkBackend(self.pid,settings,self.cancel,STOP)
+            motion=self.continuous_walk=ContinuousWalk(factory)
+        motion.raise_if_failed()
+        candidates=sorted(tokens,key=lambda t:flat_distance(state['position'],t['position']))[:24]
+        monsters=sorted(state.get('monsters',[]),key=lambda m:flat_distance(state['position'],m['position']))[:32]
+        motion.submit(dict(name=name,field=field,tokens=candidates,monsters=monsters,
+                           flowers=flowers.samples if flowers is not None else None,obstacles=obstacles,
+                           token_radius=self.walker.token_radius,max_health=state.get('max_health',100),
+                           retreat_ratio=self.settings.get('retreat_health_ratio',.25),
+                           safe_distance=self.avoidance.distance,evade_trigger=self.avoidance.trigger,
+                           avoid_monsters=self.settings.get('monster_avoidance',True)))
+        self.walk_feedback=motion.status()
+        self.gather_click(state)
+        self.wait(.04)
 
     def move_to_field(self, name):
         state = self.state()
@@ -1278,6 +1314,10 @@ class Runner:
                 was_relocating = self.walker.flower_destination is not None
                 obstacles = self.reader.walking_obstacles(field) if hasattr(self.reader,'walking_obstacles') else None
                 route = WalkingRoutes(field,obstacles) if obstacles is not None else None
+                if (getattr(self.reader,'supports_continuous_motion',False) is True or
+                        getattr(self,'motion_factory',None) is not None):
+                    self.continuous_gather(state,name,field,tokens,flowers,obstacles)
+                    return
                 target = self.walker.next_target(field, state['position'], tokens, now, flowers=flowers, route=route)
                 if self.walker.flower_destination is not None and not was_relocating:
                     self.notify(name+': 주변 꽃이 부족해 꽃이 많은 쪽으로 도보 이동 · 경로 근처 토큰 수집')
@@ -1292,6 +1332,7 @@ class Runner:
                 self.survival_mode = mode
             from bss_input import movement_keys
             if mode=='evade':
+                self.stop_continuous_walk()
                 self.evade_walk(state,name,field,target,can_step)
                 return
             if hasattr(self.reader,'walking_observation'):
@@ -1449,7 +1490,10 @@ class Runner:
         data['survival_mode'] = self.survival_mode
         if decision.kind=='gather' and self.walker.field_name==decision.target:
             data['gathering'] = self.walker.flower_info
-            data['walking_feedback']=getattr(self,'walk_feedback',{})
+            motion=getattr(self,'continuous_walk',None)
+            data['walking_feedback']=motion.status() if motion is not None else getattr(self,'walk_feedback',{})
+            data['walking_feedback']['snapshot_seconds']=getattr(self,'last_snapshot_seconds',None)
+            if motion is not None:data['gathering']=data['walking_feedback'].get('flowers')
         data['mondo_loot_phase'] = self.mondo_tracker.phase
         data['mondo_fight_phase'] = self.mondo_fighter.phase
         if hasattr(self,'activity'):
@@ -1543,6 +1587,7 @@ class Runner:
             self.writer.__exit__(None,None,None);self.writer=None
 
     def recover_transient(self,exc,decision):
+        self.stop_continuous_walk()
         if hasattr(self,'diagnostics') and not isinstance(exc,Stopped):
             try:self.last_diagnostic=self.diagnostics.capture(exc,self.efficiency.trace) or self.last_diagnostic
             except Exception:pass
@@ -1805,6 +1850,7 @@ class Runner:
                 except Exception as exc:
                     if isinstance(exc,Stopped) or not self.recover_transient(exc,decision):raise
         finally:
+            self.stop_continuous_walk()
             if hasattr(self,'efficiency'):
                 self.efficiency.finish_encounter('interrupted',time.time())
                 self.efficiency.save()

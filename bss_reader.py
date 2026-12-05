@@ -31,6 +31,8 @@ class Respawning(ObservationError):
 
 
 class Reader:
+    supports_continuous_motion = True
+
     def __init__(self, pid):
         self.pid = pid
         self.proc = coord.Process(pid, writable=False)
@@ -223,6 +225,25 @@ class Reader:
                 if token['id'] not in set(self.tree.children(folder)):continue
                 raise
             except coord.CoordinateError:continue  # A collected object may disappear.
+        return result
+
+    def walking_monsters(self,monsters):
+        """Refresh only previously observed nearby roots; no world traversal."""
+        result=[]
+        for monster in monsters[:32]:
+            obj=monster['id']
+            parent=self.proc.ptr(obj+self.off('Instance','Parent'))
+            if not parent:continue
+            human=next((x for x in self.tree.children(parent) if self.tree.class_name(x)=='Humanoid'),None)
+            health=self.read(human+self.off('Humanoid','Health'),'<f')[0] if human else None
+            if health is not None:
+                if not math.isfinite(health):raise TransientObservation('몬스터 체력 읽기 실패')
+                if health<=0:continue
+            part=self.part(obj)
+            primitive=self.proc.ptr(obj+self.off('BasePart','Primitive'))
+            velocity=self.read(primitive+self.off('Primitive','AssemblyLinearVelocity'),'<3f')
+            if not all(math.isfinite(v) for v in velocity):raise TransientObservation('몬스터 이동 읽기 실패')
+            result.append(dict(monster,position=part['position'],velocity=velocity,health=health))
         return result
 
     def item_camera(self):

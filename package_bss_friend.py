@@ -9,6 +9,7 @@ from datetime import datetime
 ROOT=Path(__file__).resolve().parent
 BUNDLED_PROFILES=('version-2c6fd5e09aaf4cfa','version-a6be0dc9d0dd480e')
 SOURCES=(
+    'bss_continuous_walk.py',
     'bss_quest_selection.py',
     'bss_github.py','bss_update.py','bss_publish.py','bss_install_lock.py','bss_distribution.json',
     'bss_advanced.py','bss_advanced_reader.py','bss_ant_amulet.py','bss_token_policy.py',

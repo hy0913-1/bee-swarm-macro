@@ -72,11 +72,17 @@ class WalkingRoutes:
                     if dx*(end[0]-start[0])<=0 or abs(end[0]-x)<hx:return False
                 else:
                     if dz*(end[2]-start[2])<=0 or abs(end[2]-z)<hz:return False
-            count=max(2,math.ceil(flat_distance(start,end)))
-            for i in range(count+1):
-                t=i/count
-                qx=start[0]+(end[0]-start[0])*t-x
-                qz=start[2]+(end[2]-start[2])*t-z
-                inside=abs(qx)<hx and abs(qz)<hz
-                if inside and not touching:return False
+                continue
+            # Segment/open-box intersection: constant work per obstacle, even
+            # for long routes. Touching a boundary alone is not entering it.
+            enter,leave=0.,1.
+            for origin,delta,half in ((dx,end[0]-start[0],hx),(dz,end[2]-start[2],hz)):
+                if abs(delta)<1e-12:
+                    if abs(origin)>=half:break
+                else:
+                    a,b=sorted(((-half-origin)/delta,(half-origin)/delta))
+                    enter,leave=max(enter,a),min(leave,b)
+                    if enter>=leave:break
+            else:
+                if enter<leave:return False
         return True
