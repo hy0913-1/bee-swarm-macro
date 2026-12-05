@@ -128,6 +128,9 @@ class AdvancedJobs:
         if not self.r.settings.get('token_priority_enabled',True):return {}
         token=self.observer.assets.token(obj)
         state=getattr(self.r.reader,'last_state',None) or {}
+        from bss_quest_selection import apply_selection
+        known=getattr(getattr(getattr(self.r,'planner',None),'quest_balance',None),'known',{})
+        state,_,_=apply_selection(state,self.r.settings,known)
         from bss_token_policy import token_policy
         token.update(token_policy(token,self.view.get('buffs',{}),state.get('quests',()),
                                   self.r.settings.get('token_hive_profile','mixed')))
@@ -141,6 +144,10 @@ class AdvancedJobs:
         if state.get('advanced',{}).get('error'):return base
         ant=self.record['ant'];boss=self.record['boss'];planter=self.record['planter']
         if ant.get('phase') in ('entering','fighting'):
+            from bss_quest_selection import selection_spec
+            if selection_spec(cfg,state.get('account')).get('mode','auto')!='auto' and not any(t.target=='Ant Field' for _,t in pending(state)):
+                self.update('ant',phase='interrupted',retry_at=now+900,message='선택한 퀘스트 변경 · 이전 개미 챌린지 작업을 재개하지 않음')
+                return base
             return Decision('advanced','ant','개미 챌린지 진행 · 종료/사망/통행권 결과 확인')
         if base.kind not in ('gather','wait','convert') or any(state.get(k) for k in ('dialogue','shop','blender')):return base
         if state.get('health',0)<state.get('max_health',100)*.5:return base

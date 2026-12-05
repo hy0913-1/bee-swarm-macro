@@ -103,6 +103,9 @@ def task_can_progress(task,fields,available,settings):
 
 def required_pollen_fields(quests, settings):
     """Fields which cannot be substituted for an active pollen objective."""
+    from bss_quest_selection import apply_selection
+    observed,settings,_=apply_selection({'quests':quests,'account':settings.get('account')},settings)
+    quests=observed['quests']
     npc = settings.get('priority_quest_npc')
     priority = [q for q in npc_quests(quests,npc,settings.get('priority_quest_titles',())) if not q.done] if npc else []
     result = set()
@@ -133,6 +136,8 @@ class Planner:
     work_settings: dict = field(default_factory=dict,repr=False)
 
     def choose(self, state, now, settings):
+        self.work_settings=settings
+        self.quest_selection_report={'mode':'auto','phase':'automatic'}
         if state.get('health', 0) <= 0:
             return Decision('wait', reason='캐릭터 부활 대기')
         maximum = state.get('max_health', 0)
@@ -159,8 +164,25 @@ class Planner:
             if pollen > 1:
                 return Decision('convert', reason='벌집으로 돌아가 꽃가루를 꿀로 변환')
             self.converting = False
+        from bss_quest_selection import apply_selection
+        state,settings,selection=apply_selection(state,settings,self.quest_balance.known)
+        self.quest_selection_report=selection
         settings=self.quest_balance.settings(state,settings,now,self.blocked)
         self.work_settings=settings
+        if selection['mode']!='auto' and selection['phase']!='working':
+            npc=selection['npc']
+            if selection['phase'] in ('need_quest','complete') and npc and npc in state.get('npcs',{}):
+                if selection['phase']=='need_quest' and npc in self.visited and npc not in state.get('alerts',()):
+                    return Decision('wait',npc,'선택한 NPC의 퀘스트 수락 대기 · 이미 받은 퀘스트는 이름으로 직접 선택할 수 있습니다.')
+                if now-self.visited.get(npc,-100000)>120:
+                    return Decision('npc',npc,'선택한 NPC의 보상 수령/다음 퀘스트 확인' if selection['mode']=='npc' else '선택한 퀘스트 완료 · 보상 수령 후 대기')
+                return Decision('wait',npc,'선택한 NPC의 보상/다음 퀘스트 확인 대기')
+            reason={'missing':'선택한 퀘스트가 목록에 없습니다. 보상 수령 후에는 새 퀘스트 또는 자동 선택을 지정하세요.',
+                    'complete':'선택한 퀘스트 완료 · 보상 받을 NPC를 확인해 선택하세요.',
+                    'invalid':'선택한 퀘스트와 NPC 설정을 다시 확인하세요.',
+                    'ambiguous':'같은 이름의 퀘스트가 여러 개여서 자동 선택을 보류합니다.',
+                    'need_quest':'선택한 NPC의 위치 또는 수락한 퀘스트를 확인하세요.'}[selection['phase']]
+            return Decision('wait',npc,reason)
         priority_npc=settings.get('priority_quest_npc')
         priority=npc_quests(state['quests'],priority_npc,settings.get('priority_quest_titles',())) if priority_npc else []
         fields=state['fields']
@@ -284,6 +306,8 @@ class Planner:
             if target in boosted:reason+=' · 현재 필드 부스트 확인'
             if adaptive(settings) and target in explicit_fields:reason+=' · 퀘스트 지정 꽃밭 수집'
             return Decision('gather', target, reason)
+        if settings.get('manual_quest_selection') and not any(t.kind=='tokens' and not t.done for q in quests for t in q.tasks):
+            return Decision('wait',selection['npc'],'선택한 퀘스트의 자동 진행 가능한 목표가 없습니다. 직접 진행 항목 또는 몬스터/꽃밭 접근 상태를 확인하세요.')
         fallback = settings['fallback_field']
         if fallback in available:
             return Decision('gather', fallback, '진행 가능한 채집 목표가 없어 기본 꽃밭에서 꿀 수집')

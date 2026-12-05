@@ -41,6 +41,7 @@ from bss_observability import Efficiency,QuestWatchdog,Diagnostics
 from bss_sprinkler import Sprinkler
 from bss_advanced import AdvancedJobs
 from bss_ant_amulet import read_ant_reward,RewardNeedsAttention
+from bss_quest_selection import apply_selection,selection_spec,quest_giver
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE/'artifacts'/'bss'
@@ -78,6 +79,11 @@ def load_settings():
         raise ValueError('모서리 이동 거리와 가장자리 여유 설정을 확인하세요.')
     if settings.get('token_hive_profile','mixed') not in ('mixed','blue','red','blue-eco'):
         raise ValueError('채집 벌집 설정은 mixed, blue, red, blue-eco 중 선택하세요.')
+    selected=settings.get('quest_selection',{})
+    if not isinstance(selected,dict) or selected.get('mode','auto') not in ('auto','npc','quest'):
+        raise ValueError('퀘스트 선택 설정을 확인하세요.')
+    if any(not isinstance(selected.get(k,''),str) or len(selected.get(k,''))>250 for k in ('npc','title','account')):
+        raise ValueError('퀘스트 이름 또는 NPC 설정을 확인하세요.')
     return settings
 
 
@@ -400,7 +406,9 @@ class Runner:
             name = dialog['name']
             if name=='Brown Bear' and hasattr(self,'repeat_dialogue_pages'):
                 self.repeat_dialogue_pages.append(dialog['text'])
-            if name not in self.settings['quest_npcs'] or (expected and name != expected):
+            known=getattr(getattr(getattr(self,'planner',None),'quest_balance',None),'known',{})
+            _,work_settings,_=apply_selection(state,self.settings,known)
+            if name not in work_settings['quest_npcs'] or (expected and name != expected):
                 raise ObservationError('예상한 퀘스트 NPC의 대화가 아니어서 중지했습니다.')
             page = name,dialog['text'],bool(dialog['options']),bool(dialog['yes']),bool(dialog['no'])
             if page != last_page:
@@ -428,7 +436,7 @@ class Runner:
         before_quests=state['quests']
         self.repeat_dialogue_pages=[]
         before = {q.title for q in state['quests']}
-        completed = {q.title for q in state['quests'] if q.done and q.giver == name}
+        completed = {q.title for q in state['quests'] if q.done and quest_giver(q,self.planner.quest_balance.known)==name}
         point = state['npcs'].get(name)
         if not point:
             raise ObservationError('NPC 위치를 읽지 못했습니다: ' + name)
@@ -448,6 +456,10 @@ class Runner:
             after = {q.title for q in state['quests']}
             if not completed <= after:
                 self.notify(f'{name}: 완료 퀘스트가 목록에서 제거됨 · 보상 처리 확인')
+            chosen=selection_spec(self.settings,state.get('account',self.settings.get('account')))
+            if chosen.get('mode')=='quest' and chosen.get('title') in before and chosen['title'] not in after:
+                self.notify('선택한 퀘스트의 보상 처리 확인 · 다른 퀘스트로 전환하지 않고 대기')
+                break
             if after-before:
                 self.notify(f'{name}: 새 퀘스트 ' + ', '.join(sorted(after-before)))
                 break
@@ -456,6 +468,9 @@ class Runner:
             self.wait(.4)
         self.planner.visited[name] = time.monotonic()
         self.planner.quest_balance.remember(name,before_quests,state['quests'])
+        spec=selection_spec(self.settings,state.get('account',self.settings.get('account')))
+        if spec.get('mode')=='npc' and spec.get('npc')==name:
+            spec['known_titles']=self.planner.quest_balance.known.get(name,[])
         if hasattr(self,'efficiency'):self.efficiency.quest_visit(name,before_quests,state['quests'],time.time())
         if name in self.settings.get('repeat_quest_npcs',['Brown Bear']):
             record=self.repeat_quests.after_visit(name,before_quests,state['quests'],time.time(),self.repeat_dialogue_pages)
@@ -1421,7 +1436,7 @@ class Runner:
             data['sprinkler']=self.sprinkler.report
             data['boss_policy']=self.boss_policy_report
             data['last_diagnostic']=self.last_diagnostic
-        if self.settings.get('quest_balance_enabled'):
+        if self.settings.get('quest_balance_enabled') or selection_spec(self.settings,state.get('account')).get('mode','auto')!='auto':
             balance=self.planner.quest_balance;now=time.monotonic()
             balance.observe(state,decision,self.walker.field_name,now)
             data['quest_balance']=balance.report
@@ -1444,6 +1459,7 @@ class Runner:
             data['commando']=self.commando.record
             data['boss_tracking_since']=self.activity.record.get('tracking_since')
         data['repeat_quests'] = self.repeat_quests.records
+        data['quest_selection']=getattr(self.planner,'quest_selection_report',{'mode':'auto'})
         data['field_cooldowns'] = {name:record['until'] for name,record in self.field_risk_records.get(self.settings['account'],{}).items() if record.get('until',0)>time.time()}
         data['manual_tasks'] = [{'quest': q.title, 'task': t.text} for q in state['quests'] for t in q.tasks if not t.done and t.kind == 'manual']
         write_text(DATA/'status.json', json.dumps(data, ensure_ascii=False, indent=2))
@@ -1655,12 +1671,14 @@ class Runner:
                         self.leave_danger_field(state,field_name,'반복 피격/체력 부족')
                         state=self.state()
                     decision = self.planner.choose(state, time.monotonic(), self.settings)
-                    decision=self.quest_watchdog.choose(state,decision,time.monotonic(),self.settings.get('quest_watchdog_seconds',90))
+                    known=getattr(getattr(self.planner,'quest_balance',None),'known',{})
+                    quest_state,quest_settings,selected=apply_selection(state,self.settings,known)
+                    decision=self.quest_watchdog.choose(quest_state,decision,time.monotonic(),self.settings.get('quest_watchdog_seconds',90))
                     if decision.kind in ('gather','wait'):
-                        repeat_npc=self.repeat_quests.due(state,time.time(),self.settings)
+                        repeat_npc=self.repeat_quests.due(quest_state,time.time(),quest_settings)
                         if repeat_npc:
                             decision=Decision('npc',repeat_npc,'반복 퀘스트 수락 가능 여부 확인')
-                    if self.gear_goals:
+                    if self.gear_goals and selected['mode']=='auto':
                         decision=self.gear_goals.choose(state,time.monotonic(),decision,self.planner.blocked)
                     previous_fight_phase=self.mondo_fighter.phase
                     previous_fight_retries=getattr(self.mondo_fighter,'retries',0)
@@ -1678,10 +1696,10 @@ class Runner:
                         decision=Decision('inventory_status',reason='폰 리모콘 아이템 수량 확인')
                     if self.wealth_clock:
                         decision=self.wealth_clock.choose(state,decision,time.time())
-                    if self.settings.get('quest_auto_refresh_enabled',True) and self.quest_refresh.due(state,decision,time.monotonic()):
+                    if self.settings.get('quest_auto_refresh_enabled',True) and self.quest_refresh.due(quest_state,decision,time.monotonic()):
                         decision=Decision('refresh_quests',self.quest_refresh.field,'꽃가루는 증가하고 목표 표시는 고정 · 퀘스트 수치 새로 읽기')
-                    if hasattr(self,'advanced'):
-                        decision=self.advanced.choose(state,decision,time.time())
+                    if hasattr(self,'advanced') and (selected['mode']=='auto' or decision.kind!='wait'):
+                        decision=self.advanced.choose(quest_state,decision,time.time())
                     if self.mondo_fighter.phase!=previous_fight_phase and self.mondo_fighter.phase in ('timeout','no_health_progress'):
                         self.efficiency.finish_encounter(self.mondo_fighter.phase,time.time())
                         self.notify('몬도 전투 중 시간 초과/체력 변화 없음 · 이번 개체를 건너뛰고 퀘스트로 복귀합니다.')

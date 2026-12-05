@@ -13,7 +13,8 @@ class QuestBalance:
         # merely because a quest has no NPC prefix.
         self.phase=record.get('phase') if record.get('phase') in NAMES else 'Black Bear'
         self.used={n:max(0,min(3600,float(record.get('used',{}).get(n,0)))) for n in NAMES}
-        self.known={n:list(record.get('known_titles',{}).get(n,())) for n in NAMES}
+        self.known={n:list(titles) for n,titles in record.get('known_titles',{}).items() if isinstance(n,str) and isinstance(titles,list)}
+        for n in NAMES:self.known.setdefault(n,[])
         catalog=json.loads(Path(__file__).with_name('bss_growth_knowledge.json').read_text(encoding='utf-8'))
         for title,reward in catalog.get('quest_rewards',{}).items():
             if reward.get('giver') in NAMES and title not in self.known[reward['giver']]:
@@ -21,9 +22,9 @@ class QuestBalance:
         self.focus=None;self.previous=None;self.report={};self.limits={};self.tasks=();self.mode='balanced'
 
     def remember(self,npc,before,after):
-        if npc not in NAMES:return
+        if not npc:return
         added={q.title for q in after}-{q.title for q in before}
-        self.known[npc]=sorted(set(self.known[npc])|added)
+        self.known[npc]=sorted(set(self.known.get(npc,()))|added)
 
     def record(self):
         return {'phase':self.phase,'used':self.used.copy(),'known_titles':self.known}

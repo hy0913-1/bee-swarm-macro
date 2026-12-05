@@ -14,6 +14,8 @@ from bss_progression import selectable_fields
 import bss_phone
 from bss_session import read_session, register_confirmed_session
 from bss_remote import macro_running
+from bss_quest_selection import NPCS,selection_spec,quest_choices
+from bss_quest_balance import QuestBalance
 
 
 def main(resume=False):
@@ -41,6 +43,15 @@ def main(resume=False):
     hive_profile=tk.StringVar(value=next((k for k,v in profile_labels.items() if v==settings.get('token_hive_profile','mixed')),'혼합'))
     ttk.Combobox(gather_row,textvariable=hive_profile,values=list(profile_labels),state='readonly',width=12).pack(side='left',padx=8)
     ttk.Label(gather_row,text='버프·토큰 군집·이동거리 평가 · 다음 시작부터 적용').pack(side='left')
+    quest_frame=ttk.LabelFrame(body,text='진행할 퀘스트 선택',padding=6);quest_frame.pack(fill='x',pady=(0,6))
+    quest_modes={'자동 (기존 설정)':'auto','NPC 지정':'npc','퀘스트 지정':'quest'}
+    saved_selection=selection_spec(settings,settings.get('account'));quest_mode=tk.StringVar(value=next((k for k,v in quest_modes.items() if v==saved_selection.get('mode','auto')),'자동 (기존 설정)'))
+    selected_npc=tk.StringVar(value=saved_selection.get('npc') or '자동 확인');selected_quest=tk.StringVar(value=saved_selection.get('title',''))
+    quest_row=ttk.Frame(quest_frame);quest_row.pack(fill='x')
+    mode_box=ttk.Combobox(quest_row,textvariable=quest_mode,values=list(quest_modes),state='readonly',width=22);mode_box.pack(side='left')
+    npc_box=ttk.Combobox(quest_row,textvariable=selected_npc,values=['자동 확인'],state='disabled',width=20);npc_box.pack(side='left',padx=8)
+    quest_box=ttk.Combobox(quest_frame,textvariable=selected_quest,state='disabled');quest_box.pack(fill='x',pady=(4,0))
+    ttk.Label(quest_frame,text='NPC 지정: 다음 퀘스트 계속 · 퀘스트 지정: 보상 수령 후 대기 · 목록은 현재 계정 확인으로 갱신').pack(anchor='w')
     ttk.Label(body, text='F6 / ESC 중지 · Roblox 창이 전면에 있어야 함\n먹이·벌 육성·특수 아이템 퀘스트는 아래에 직접 진행 항목으로 표시합니다.', wraplength=710).pack(anchor='w', pady=6)
     row = ttk.Frame(body)
     row.pack(anchor='w', pady=10)
@@ -65,10 +76,22 @@ def main(resume=False):
     ttk.Entry(phone_row,textvariable=control_url,state='readonly').pack(fill='x',pady=(4,0))
     phone_buttons = ttk.Frame(phone_row)
     phone_buttons.pack(anchor='w',pady=(6,0))
-    panel = tk.Text(body, height=23, wrap='word', state='disabled')
+    panel = tk.Text(body, height=17, wrap='word', state='disabled')
     panel.pack(fill='both', expand=True)
     state = {'process': None, 'pid': None, 'account': None, 'closing': False,
-             'operation': None, 'pending_goto': None, 'resume_requested':resume,'external_running':False}
+             'operation': None, 'pending_goto': None, 'resume_requested':resume,'external_running':False,
+             'selection_account':saved_selection.get('account',settings.get('account')),'quest_choices':[],'quest_npcs':[]}
+
+    def selection_mode_changed(*_):
+        manual=quest_modes[quest_mode.get()]!='auto'
+        npc_box.configure(state='readonly' if manual else 'disabled')
+        quest_box.configure(state='readonly' if quest_modes[quest_mode.get()]=='quest' else 'disabled')
+    quest_mode.trace_add('write',selection_mode_changed);selection_mode_changed()
+
+    def selected_title_changed(*_):
+        item=next((q for q in state['quest_choices'] if q['title']==selected_quest.get()),None)
+        if item:selected_npc.set(item['npc'] or '자동 확인')
+    quest_box.bind('<<ComboboxSelected>>',selected_title_changed)
 
     def show(text):
         panel.configure(state='normal')
@@ -91,6 +114,17 @@ def main(resume=False):
                 finally:
                     reader.close()
                 def update():
+                    if state['selection_account'] and state['selection_account']!=snapshot['account']:
+                        quest_mode.set('자동 (기존 설정)');selected_npc.set('자동 확인');selected_quest.set('')
+                    state['selection_account']=snapshot['account']
+                    try:records=json.loads((DATA/'quest_balance.json').read_text('utf-8'))
+                    except (OSError,ValueError):records={}
+                    known=QuestBalance(records.get(snapshot['account'],{})).known
+                    choices_for_quest=quest_choices(snapshot,known)
+                    state['quest_choices']=choices_for_quest
+                    state['quest_npcs']=sorted(n for n in snapshot.get('npcs',{}) if n in NPCS or n in settings.get('quest_npcs',()))
+                    npc_box.configure(values=['자동 확인']+state['quest_npcs'])
+                    quest_box.configure(values=[q['title'] for q in choices_for_quest])
                     state.update(pid=pid, account=snapshot['account'])
                     choices = selectable_fields(snapshot, load_settings())
                     field_box.configure(values=choices)
@@ -141,6 +175,15 @@ def main(resume=False):
         current['auto_buy'] = False
         current['mondo_fight_enabled'] = mondo_fight.get()
         current['token_hive_profile']=profile_labels[hive_profile.get()]
+        chosen_mode=quest_modes[quest_mode.get()]
+        npc='' if selected_npc.get()=='자동 확인' else selected_npc.get()
+        if operation=='macro' and chosen_mode=='npc' and npc not in state['quest_npcs']:
+            status.set('진행할 퀘스트 NPC를 선택해주세요.');return
+        if operation=='macro' and chosen_mode=='quest' and not any(q['title']==selected_quest.get() for q in state['quest_choices']):
+            status.set('현재 계정 확인으로 목록을 읽고 진행할 퀘스트를 선택해주세요.');return
+        current['quest_selection']={'mode':chosen_mode,'npc':npc,'title':selected_quest.get() if chosen_mode=='quest' else '',
+                                    'account':state['account'],
+                                    'known_titles':[q['title'] for q in state['quest_choices'] if q['npc']==npc]}
         write_text(CONFIG, json.dumps(current, ensure_ascii=False, indent=2)+'\n')
         DATA.mkdir(parents=True, exist_ok=True)
         command = [sys.executable, '-u', '-X', 'utf8', str(HERE/'bss_macro.py'), '--pid', str(state['pid'])]
