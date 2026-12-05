@@ -88,7 +88,12 @@ def publish(plan_path,root=ROOT):
     notes.write_text('친구용 비공개 업데이트.\n기존 설치는 업데이트.bat, 처음 설치는 BeeSwarm_Full.zip을 사용하세요.\n설정·라이선스·기록은 보존합니다. 업데이트 전에 매크로·실행창·폰 연결을 종료하세요.\n오프라인 검사 통과. 실제 게임 동작은 PC별 확인이 필요합니다.\n',encoding='utf-8')
     assets=[str(release_dir/name) for name in plan['asset_hashes']]
     gh(['release','create',plan['tag'],*assets,'--repo',repo,'--target',commit,'--draft','--title',plan['tag'],'--notes-file',str(notes)],root,timeout=180)
-    remote_release=gh(['api',f'repos/{repo}/releases/tags/{plan["tag"]}'],root,json_result=True)
+    # A draft need not have a published git tag yet. The tag endpoint can
+    # return 404 here even though the authenticated release list contains it.
+    releases=gh(['api',f'repos/{repo}/releases?per_page=100'],root,json_result=True)
+    matching=[r for r in releases if r.get('tag_name')==plan['tag'] and r.get('draft')]
+    if len(matching)!=1:raise DistributionError('업로드한 배포 초안을 하나로 확인하지 못했습니다.')
+    remote_release=matching[0]
     uploaded={x['name']:x for x in remote_release.get('assets',[])}
     for name,digest in plan['asset_hashes'].items():
         asset=uploaded.get(name,{})

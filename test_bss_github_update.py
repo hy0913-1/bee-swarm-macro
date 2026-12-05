@@ -188,8 +188,9 @@ class PublisherTests(unittest.TestCase):
     def transport(self,args,root,**kwargs):
         if args==['api','user']:return {'login':'owner','id':1}
         if args[:2]==['repo','view']:return {'isPrivate':True,'nameWithOwner':'owner/repo'}
-        if args[0]=='api' and '/releases/tags/' in args[1]:
-            return {'assets':[{'name':n,'size':(self.assets/n).stat().st_size,'digest':'sha256:'+d} for n,d in self.plan['asset_hashes'].items()]}
+        if args[0]=='api' and '/releases?' in args[1]:
+            return [{'tag_name':self.plan['tag'],'draft':True,'assets':[{'name':n,'size':(self.assets/n).stat().st_size,'digest':'sha256:'+d} for n,d in self.plan['asset_hashes'].items()]}]
+        if args[0]=='api' and '/releases/tags/' in args[1]:raise AssertionError('Draft lookup must not require a published tag')
         if args[0]=='api' and args[1].endswith('/latest'):return {'tag_name':self.plan['tag'],'draft':False,'html_url':'https://github.com/owner/repo/releases/tag/'+self.plan['tag']}
         return ''
 
@@ -199,7 +200,7 @@ class PublisherTests(unittest.TestCase):
         self.assertIn(self.plan['tag'],url)
         args=[call.args[0] for call in transport.call_args_list]
         created=next(i for i,a in enumerate(args) if a[:2]==['release','create'])
-        verified=next(i for i,a in enumerate(args) if a[0]=='api' and '/releases/tags/' in a[1])
+        verified=next(i for i,a in enumerate(args) if a[0]=='api' and '/releases?' in a[1])
         published=next(i for i,a in enumerate(args) if a[:2]==['release','edit'])
         self.assertIn('--draft',args[created]);self.assertLess(created,verified);self.assertLess(verified,published)
 
@@ -222,7 +223,7 @@ class PublisherTests(unittest.TestCase):
         base=self.transport
         def transport(args,root,**kwargs):
             result=base(args,root,**kwargs)
-            if args[0]=='api' and '/releases/tags/' in args[1]:result['assets'][0]['digest']='sha256:'+'0'*64
+            if args[0]=='api' and '/releases?' in args[1]:result[0]['assets'][0]['digest']='sha256:'+'0'*64
             return result
         with patch('bss_publish.gh',side_effect=transport) as send,patch('bss_publish.git',return_value='abc'):
             with self.assertRaises(github.DistributionError):publish.publish(self.path,self.root)
