@@ -15,7 +15,7 @@ import stat
 import tempfile
 import zipfile
 
-from bss_github import ROOT,DistributionError,configuration,gh,login
+from bss_github import ROOT,DistributionError,configuration,gh,login,anonymous_channel,public_json,download_public
 from bss_install_lock import InstallationLock,InstallationBusy
 
 PROTECTED={'bss_config.json','bss_ui_profiles.json','kl_update_config.json','source_manifest.json',
@@ -137,13 +137,20 @@ def apply_archive(archive,root=ROOT,*,release=None,lock=True,replace=atomic_byte
 
 
 def latest(root=ROOT):
-    repo=configuration(root)['repository']
-    record=gh(['api',f'repos/{repo}/releases/latest'],root,json_result=True)
+    config=configuration(root);repo=config['repository']
+    record=public_json(f'https://api.github.com/repos/{repo}/releases/latest') if anonymous_channel(config) else gh(['api',f'repos/{repo}/releases/latest'],root,json_result=True)
     tag=record.get('tag_name','')
     if record.get('draft') or record.get('prerelease') or not re.fullmatch(r'v[0-9][0-9A-Za-z._-]{0,79}',tag):raise DistributionError('안정 배포 버전을 확인하지 못했습니다.')
     names=[a.get('name') for a in record.get('assets',[])]
     if names.count('bss_release.json')!=1 or names.count('BeeSwarm_Update.zip')!=1:raise DistributionError('배포 파일이 아직 준비되지 않았습니다.')
     return repo,tag
+
+
+def download_asset(repo,tag,name,folder,root):
+    limit=65536 if name=='bss_release.json' else MAX_ZIP
+    if anonymous_channel(configuration(root)):
+        download_public(f'https://github.com/{repo}/releases/download/{tag}/{name}',Path(folder)/name,limit)
+    else:gh(['release','download',tag,'--repo',repo,'--pattern',name,'--dir',str(folder)],root)
 
 
 def update(root=ROOT,check_only=False):
@@ -153,13 +160,13 @@ def update(root=ROOT,check_only=False):
     if installed==tag:return '이미 최신 버전입니다: '+tag
     if check_only:return '새 버전: '+tag+' · 업데이트.bat으로 적용하세요.'
     with tempfile.TemporaryDirectory(prefix='bss-release-') as folder:
-        gh(['release','download',tag,'--repo',repo,'--pattern','bss_release.json','--dir',folder],root)
+        download_asset(repo,tag,'bss_release.json',folder,root)
         path=Path(folder)/'bss_release.json'
         if path.stat().st_size>65536:raise DistributionError('배포 설명 파일이 너무 큽니다.')
         meta=json.loads(path.read_text('utf-8'))
         digest=meta.get('update_sha256','')
         if meta.get('schema')!=1 or meta.get('repository')!=repo or meta.get('tag')!=tag or not re.fullmatch('[0-9a-f]{64}',digest):raise DistributionError('배포 버전과 파일 정보가 일치하지 않습니다.')
-        gh(['release','download',tag,'--repo',repo,'--pattern','BeeSwarm_Update.zip','--dir',folder],root)
+        download_asset(repo,tag,'BeeSwarm_Update.zip',folder,root)
         archive=Path(folder)/'BeeSwarm_Update.zip'
         if archive.stat().st_size>MAX_ZIP or archive.stat().st_size!=meta.get('update_bytes') or hashlib.sha256(archive.read_bytes()).hexdigest()!=digest:raise DistributionError('배포 ZIP 크기 또는 해시가 다릅니다. 적용하지 않았습니다.')
         backup=apply_archive(archive,root,release={'schema':1,'tag':tag,'repository':repo})

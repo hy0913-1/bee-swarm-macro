@@ -151,6 +151,27 @@ class UpdateTests(unittest.TestCase):
 
 
 class TransportTests(unittest.TestCase):
+    def test_public_redirects_only_allow_https_github_hosts(self):
+        for url in ('http://github.com/x','https://github.com.evil.invalid/a','https://evil.invalid/a','https://user:pass@github.com/a'):
+            with self.assertRaises(github.DistributionError):github.public_url(url)
+        self.assertTrue(github.public_url('https://release-assets.githubusercontent.com/a'))
+
+    def test_public_update_download_does_not_use_git_cli_or_login(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);(root/'bss_distribution.json').write_text('{"schema":1,"repository":"owner/repo","private":false}')
+            blob=archive(root).read_bytes()
+            meta={'schema':1,'repository':'owner/repo','tag':'v2','update_sha256':hashlib.sha256(blob).hexdigest(),'update_bytes':len(blob)}
+            def download(url,path,limit):
+                Path(path).write_bytes(json.dumps(meta).encode() if url.endswith('/bss_release.json') else blob)
+            release={'tag_name':'v2','assets':[{'name':'bss_release.json'},{'name':'BeeSwarm_Update.zip'}]}
+            with patch('bss_update.public_json',return_value=release),patch('bss_update.download_public',side_effect=download),patch('bss_update.gh',side_effect=AssertionError('No login/CLI allowed')),patch('bss_update.apply_archive',return_value=root/'backup') as apply:
+                self.assertIn('완료',update.update(root))
+                apply.assert_called_once()
+
+    def test_old_private_flag_for_owner_channel_migrates_without_login(self):
+        self.assertTrue(github.anonymous_channel({'repository':github.DEFAULT_REPOSITORY,'private':True}))
+        self.assertFalse(github.anonymous_channel({'repository':'other/private','private':True}))
+
     def test_existing_friend_install_can_bootstrap_without_replacing_any_settings(self):
         with tempfile.TemporaryDirectory() as root:
             p=Path(root)/'bss_config.json';p.write_text('personal')
@@ -228,6 +249,16 @@ class PublisherTests(unittest.TestCase):
         with patch('bss_publish.gh',side_effect=transport) as send,patch('bss_publish.git',return_value='abc'):
             with self.assertRaises(github.DistributionError):publish.publish(self.path,self.root)
         self.assertFalse(any(call.args[0][:2]==['release','edit'] for call in send.call_args_list))
+
+    def test_public_publish_requires_explicit_public_configuration(self):
+        (self.root/'bss_distribution.json').write_text('{"schema":1,"repository":"owner/repo","private":false}')
+        base=self.transport
+        def transport(args,root,**kwargs):
+            if args[:2]==['repo','view']:return {'isPrivate':False,'nameWithOwner':'owner/repo'}
+            return base(args,root,**kwargs)
+        with patch('bss_publish.gh',side_effect=transport) as send,patch('bss_publish.git',return_value='abc'),patch('builtins.print'):
+            self.assertIn(self.plan['tag'],publish.publish(self.path,self.root))
+        self.assertFalse(any(call.args[0][:2]==['repo','edit'] for call in send.call_args_list))
 
 
 if __name__=='__main__':unittest.main()

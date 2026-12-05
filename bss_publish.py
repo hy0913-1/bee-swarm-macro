@@ -1,4 +1,4 @@
-"""Owner-side tested source publication to a private repository and Releases."""
+"""Owner-side tested source publication with an explicit visibility setting."""
 import argparse
 from datetime import datetime
 import hashlib
@@ -56,7 +56,7 @@ def git(args,folder,identity=None):
 
 def publish(plan_path,root=ROOT):
     from bss_update import safe_relative
-    root=Path(root);path=Path(plan_path);plan=json.loads(path.read_text('utf-8'));repo=configuration(root)['repository']
+    root=Path(root);path=Path(plan_path);plan=json.loads(path.read_text('utf-8'));config=configuration(root);repo=config['repository']
     if plan.get('repository')!=repo or not plan.get('tests_passed'):raise DistributionError('검사 완료한 배포 계획이 아닙니다.')
     source=Path(plan['source']);release_dir=path.parent
     for name,digest in plan['files'].items():
@@ -69,9 +69,9 @@ def publish(plan_path,root=ROOT):
     if user.get('login','').casefold()!=repo.split('/')[0].casefold():raise DistributionError('저장소 소유자 계정으로 로그인해야 배포할 수 있습니다.')
     try:info=gh(['repo','view',repo,'--json','isPrivate,nameWithOwner'],root,json_result=True)
     except DistributionError:
-        gh(['repo','create',repo,'--private','--description','Bee Swarm macro source and private friend updates'],root)
+        gh(['repo','create',repo,'--private' if config['private'] else '--public','--description','Bee Swarm macro source and updates'],root)
         info=gh(['repo','view',repo,'--json','isPrivate,nameWithOwner'],root,json_result=True)
-    if info.get('isPrivate') is not True:raise DistributionError('공개 저장소에는 배포하지 않습니다. 비공개 저장소를 지정하세요.')
+    if info.get('isPrivate') is not config['private']:raise DistributionError('저장소 공개 범위와 배포 설정이 다릅니다. 자동으로 공개 범위를 바꾸지 않습니다.')
     staging=root/'artifacts'/'bss_github_repo';staging.mkdir(parents=True,exist_ok=True)
     remote='https://github.com/'+repo+'.git'
     if not (staging/'.git').exists():
@@ -85,7 +85,7 @@ def publish(plan_path,root=ROOT):
     git(['push','-u','origin','main'],staging)
     commit=git(['rev-parse','HEAD'],staging)
     notes=release_dir/'release_notes.txt'
-    notes.write_text('친구용 비공개 업데이트.\n기존 설치는 업데이트.bat, 처음 설치는 BeeSwarm_Full.zip을 사용하세요.\n설정·라이선스·기록은 보존합니다. 업데이트 전에 매크로·실행창·폰 연결을 종료하세요.\n오프라인 검사 통과. 실제 게임 동작은 PC별 확인이 필요합니다.\n',encoding='utf-8')
+    notes.write_text(('비공개 업데이트.\n' if config['private'] else '공개 업데이트 · 다운로드와 업데이트에 GitHub 로그인이 필요하지 않습니다.\n')+'기존 설치는 업데이트.bat, 처음 설치는 BeeSwarm_Full.zip을 사용하세요.\n설정·라이선스·기록은 보존합니다. 업데이트 전에 매크로·실행창·폰 연결을 종료하세요.\n오프라인 검사 통과. 실제 게임 동작은 PC별 확인이 필요합니다.\n',encoding='utf-8')
     assets=[str(release_dir/name) for name in plan['asset_hashes']]
     gh(['release','create',plan['tag'],*assets,'--repo',repo,'--target',commit,'--draft','--title',plan['tag'],'--notes-file',str(notes)],root,timeout=180)
     # A draft need not have a published git tag yet. The tag endpoint can
@@ -102,7 +102,7 @@ def publish(plan_path,root=ROOT):
     gh(['release','edit',plan['tag'],'--repo',repo,'--draft=false','--latest'],root)
     verified=gh(['api',f'repos/{repo}/releases/latest'],root,json_result=True)
     if verified.get('tag_name')!=plan['tag'] or verified.get('draft'):raise DistributionError('최신 배포 상태를 확인하지 못했습니다.')
-    print('비공개 배포 완료: https://github.com/'+repo+'/releases/latest')
+    print('배포 완료: https://github.com/'+repo+'/releases/latest')
     return verified['html_url']
 
 

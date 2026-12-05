@@ -7,7 +7,9 @@ import re
 import shutil
 import subprocess
 import tempfile
-from urllib.request import Request,urlopen
+from urllib.request import Request,urlopen,build_opener,HTTPRedirectHandler
+from urllib.parse import urlsplit
+from urllib.error import HTTPError
 import zipfile
 
 ROOT=Path(__file__).resolve().parent
@@ -22,11 +24,51 @@ class DistributionError(RuntimeError):pass
 
 def configuration(root=ROOT):
     path=Path(root)/'bss_distribution.json'
-    data=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'schema':1,'repository':DEFAULT_REPOSITORY,'private':True}
+    data=json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'schema':1,'repository':DEFAULT_REPOSITORY,'private':False}
     if data.get('schema')!=1 or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}',data.get('repository','')):
         raise DistributionError('bss_distribution.json의 저장소 설정을 확인하세요.')
-    if data.get('private') is not True:raise DistributionError('이 배포판은 비공개 저장소 전용입니다.')
+    if type(data.get('private')) is not bool:raise DistributionError('저장소 공개 범위 설정이 올바르지 않습니다.')
     return data
+
+
+def anonymous_channel(config):
+    # The owner's channel is now public. Old installations keep their personal
+    # distribution JSON, so recognize its previous private flag without login.
+    return config['private'] is False or config['repository']==DEFAULT_REPOSITORY
+
+
+def public_url(url):
+    parsed=urlsplit(url);host=parsed.hostname or ''
+    if parsed.scheme!='https' or parsed.username or parsed.password or parsed.port not in (None,443) or not (
+            host in ('github.com','api.github.com') or host.endswith('.githubusercontent.com')):
+        raise DistributionError('GitHub 공식 다운로드 주소가 아닙니다.')
+    return url
+
+
+class GitHubRedirect(HTTPRedirectHandler):
+    def redirect_request(self,request,fp,code,msg,headers,newurl):
+        public_url(newurl)
+        return super().redirect_request(request,fp,code,msg,headers,newurl)
+
+
+def public_bytes(url,limit):
+    public_url(url)
+    request=Request(url,headers={'User-Agent':'BeeSwarm-Public-Updater','Accept':'application/vnd.github+json' if urlsplit(url).hostname=='api.github.com' else 'application/octet-stream'})
+    try:
+        with build_opener(GitHubRedirect()).open(request,timeout=45) as response:
+            public_url(response.geturl());data=response.read(limit+1)
+    except HTTPError as error:
+        message='GitHub 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.' if error.code in (403,429) else '공개 배포 파일을 받지 못했습니다. 네트워크와 배포 주소를 확인하세요.'
+        raise DistributionError(message) from error
+    if len(data)>limit:raise DistributionError('다운로드 크기가 예상 범위를 초과했습니다.')
+    return data
+
+
+def public_json(url):return json.loads(public_bytes(url,2*1024*1024))
+
+
+def download_public(url,path,limit):
+    Path(path).write_bytes(public_bytes(url,limit))
 
 
 def install_cli(root=ROOT):

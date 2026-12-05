@@ -131,7 +131,10 @@ def build():
     }
     for name,command in commands.items():
         (folder/name).write_bytes(('@echo off\r\nchcp 65001 >nul\r\ncd /d "%~dp0"\r\n'+command+'\r\npause\r\n').encode('utf-8'))
-    (folder/'GitHub_업데이트_안내.txt').write_text('처음 한 번: 저장소 소유자가 내 GitHub 계정을 초대하면 초대를 수락하세요.\n08_GitHub_로그인.bat으로 각자 자신의 GitHub 계정으로 로그인하세요. 공식 CLI 최초 다운로드는 해시를 검사합니다.\n다음부터는 매크로·실행창·폰 연결을 모두 종료하고 업데이트.bat을 실행하세요.\n업데이트_확인.bat은 새 버전만 확인합니다. 이전버전_복구.bat은 마지막 업데이트 백업을 되돌립니다.\n설정·라이선스·아이템 사용 기록·호환 프로필은 덮어쓰지 않습니다. 직접 고친 소스는 업데이트 백업에 남습니다.\n공유판에는 제작자 인증 토큰을 넣지 않습니다. 로그인은 각 PC에서 별도 진행합니다.\n개발자_배포.bat은 저장소 소유자 전용입니다. 검사 → 비공개 소스 업로드 → 초안 자산 검증 → 배포 순서입니다.\nGitHub 소프트웨어 업데이트와 Roblox 빌드 호환 검증은 별개입니다.\n',encoding='utf-8')
+    from bss_github import configuration
+    access=('이 배포 채널은 공개입니다. 다운로드·업데이트에 GitHub 가입·로그인·친구 초대·CLI 설치가 필요하지 않습니다.\n'
+            if not configuration()['private'] else '비공개 배포: 초대를 수락한 뒤 08_GitHub_로그인.bat으로 자신의 계정에 로그인하세요.\n')
+    (folder/'GitHub_업데이트_안내.txt').write_text(access+'처음 설치는 BeeSwarm_Full.zip을 사용하세요.\n다음부터는 매크로·실행창·폰 연결을 모두 종료하고 업데이트.bat을 실행하세요.\n업데이트_확인.bat은 새 버전만 확인합니다. 이전버전_복구.bat은 마지막 업데이트 백업을 되돌립니다.\n설정·라이선스·아이템 사용 기록·호환 프로필은 덮어쓰지 않습니다. 직접 고친 소스는 업데이트 백업에 남습니다.\n공유판에는 제작자 인증 토큰을 넣지 않습니다.\n개발자_배포.bat은 저장소 소유자 전용이며 배포할 때는 소유자 GitHub 로그인이 필요합니다.\nGitHub 소프트웨어 업데이트와 Roblox 빌드 호환 검증은 별개입니다.\n',encoding='utf-8')
     return folder,seal(folder)
 
 
