@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "checked_at": "2026-11-22",
+  "sources": {
+    "quests": {"url": "https://bee-swarm-simulator.fandom.com/wiki/Quests", "evidence": "indexed quest reward tables", "kind": "community_reference"},
+    "brown": {"url": "https://bee-swarm-simulator.fandom.com/wiki/Brown_Bear", "evidence": "current rewards/scaling section; old repeatable section excluded", "kind": "community_reference"},
+    "mask": {"url": "https://bee-swarm-simulator.fandom.com/wiki/Beekeeper%27s_Mask", "evidence": "current recipe/stats, recipe also checked in live shop", "kind": "community_reference"},
+    "boots": {"url": "https://bee-swarm-simulator.fandom.com/wiki/Beekeeper%27s_Boots", "evidence": "current recipe/stats, recipe also checked in live shop", "kind": "community_reference"},
+    "porcelain": {"url": "https://bee-swarm-simulator.fandom.com/wiki/Porcelain_Dipper", "evidence": "150,000,000 honey at Mountain Top Shop; actual shop price must match before purchase", "kind": "community_reference"},
+    "myshic": {"url": "https://www.youtube.com/watch?v=alFJnTvRVjQ", "title": "Start to Finish Detailed SSA Guide", "author": "Myshic", "evidence": "English auto-caption transcript read, especially 1:04-1:10 and 3:13-5:59", "kind": "creator_opinion"},
+    "cr4k": {"url": "https://www.youtube.com/watch?v=q8WLpSDk9X8", "title": "Full Progression Guide: 0 To SSA (New Meta)", "author": "Cr4kBSS", "evidence": "English auto-caption transcript read, especially 0:47-1:38, 4:30-4:48 and 8:22 onward", "kind": "creator_opinion"}
+  },
+  "interpretation": [
+    "Both videos recommend the beekeeper accessories around the 25-bee stage. The user's later explicit Porcelain Dipper first preference overrides this suggested purchase order.",
+    "The videos differ in exact purchase sequence and hive advice; neither is a measured optimum for this account.",
+    "Quest progression and preserving crafting resources are recurring themes. Prefer verified quest rewards when a required ingredient blocks crafting.",
+    "Video advice never authorizes extra purchases, bee rerolls, egg use, ticket spending, or a hive-color change.",
+    "Unknown drop probabilities do not produce an invented material-farming ETA. Quest time estimates require observed collection rates."
+  ],
+  "quest_rewards": {
+    "Walk Through The Woods": {"giver": "Black Bear", "items": {"Royal Jelly": 1, "Blue Extract": 1}, "honey": 2500000, "source": "quests"},
+    "Get Red-y": {"giver": "Black Bear", "items": {"Royal Jelly": 2, "Red Extract": 1}, "honey": 2800000, "source": "quests"},
+    "One Stop On The Tip Top": {"giver": "Black Bear", "items": {"Royal Jelly": 2}, "honey": 3000000, "source": "quests"},
+    "Blue Mushrooms 2": {"giver": "Black Bear", "items": {"Royal Jelly": 2}, "honey": 3500000, "source": "quests"},
+    "Pretty Pumpkins": {"giver": "Black Bear", "items": {"Royal Jelly": 2, "Glitter": 1}, "honey": 4000000, "source": "quests"},
+    "Black Bear, Why?": {"giver": "Black Bear", "items": {"Royal Jelly": 2}, "honey": 4500000, "source": "quests"},
+    "Bee A Star": {"giver": "Black Bear", "items": {"Star Jelly": 1}, "honey": 5000000, "source": "quests"}
+  },
+  "brown_reward": {"Royal Jelly": {"minimum": 1, "exact_quantity": null}, "source": "brown", "note": "Quantity scales with completed quest count; do not assume the unknown count."},
+  "stage": {"bees_min": 25, "bees_max": 34, "label": "25~34마리 성장 단계", "authorized_gear": ["Beekeeper's Mask", "Beekeeper's Boots"]},
+  "user_color_preferences": {"Red": "Rose Field"},
+  "preference_note": "Rose is a soft preference from the user's current request; explicit field objectives, measured rates and danger can override it."
+}

@@ -1,0 +1,95 @@
+{
+  "build": "version-f0ea5da9412f4e35",
+  "client_version": "0.746.0.7461267",
+  "source": "https://rbxoffsets.com/windows",
+  "coordinates": {
+    "FakeDataModel": {
+      "Pointer": 149645664,
+      "RealDataModel": 504
+    },
+    "Instance": {
+      "ChildrenEnd": 8,
+      "ChildrenStart": 112,
+      "ClassDescriptor": 24,
+      "ClassName": 8,
+      "NameContainer": 104,
+      "Parent": 96
+    },
+    "Player": {
+      "LocalPlayer": 280,
+      "ModelInstance": 672
+    },
+    "Model": {
+      "PrimaryPart": 576
+    },
+    "BasePart": {
+      "Primitive": 376
+    },
+    "Primitive": {
+      "Position": 212,
+      "Rotation": 176,
+      "AssemblyLinearVelocity": 224,
+      "AssemblyAngularVelocity": 236,
+      "Flags": 446,
+      "Size": 452
+    },
+    "Humanoid": {
+      "Health": 388,
+      "HipHeight": 392,
+      "RigType": 436,
+      "FloorMaterial": 376
+    },
+    "PrimitiveFlags": {
+      "Anchored": 2
+    },
+    "Workspace": {
+      "World": 1016
+    },
+    "World": {
+      "Gravity": 536
+    }
+  },
+  "leveling": {
+    "DataModel": {
+      "PlaceId": 384,
+      "JobId": 264
+    },
+    "Humanoid": {
+      "MaxHealth": 412
+    },
+    "IntValue": {
+      "Value": 160
+    },
+    "NumberValue": {
+      "Value": 160
+    },
+    "Workspace": {
+      "DistributedGameTime": 1216,
+      "CurrentCamera": 1184
+    },
+    "Camera": {
+      "Position": 228,
+      "Rotation": 192,
+      "FieldOfView": 296,
+      "ViewportSize": 708
+    },
+    "GuiObject": {
+      "Visible": 1397
+    },
+    "GuiBase2D": {
+      "AbsolutePosition": 244,
+      "AbsoluteSize": 252
+    },
+    "TextLabel": {
+      "ContentText": 3592
+    },
+    "StringValue": {
+      "Value": 160
+    }
+  },
+  "note": "StringValue.Value=160 follows the existing ValueBase layout and is checked by live state reads. Other fields are taken from the archived f0ea dump. Friend PC end-to-end verification remains required.",
+  "hold_layout_note": "Live bc1 tests show pose/velocity writes alone still fall, even at ~2.6 ms cadence. These fields are overwritten by physics. A successful write is not a physical hold guarantee.",
+  "anchor_layout_note": "Live bc1 test: raw Anchored bit stayed true while falling ~10 studs and taking damage. Not equivalent to the engine setter; deprecated in the macro.",
+  "surface_hold_note": "HipHeight grounded hover validated on live bc1 in safe-room and Dead Troupe Captain M1 tests, 2026-11-10. f0ea uses the archived layout and still needs friend-PC live validation. Requires a supporting surface; not an absolute world-space physics constraint.",
+  "sea_hold_note": "Sea SimBody offsets need separate f0ea verification. No PhysicsState profile is enabled for this build; sea physics hold fails closed."
+}

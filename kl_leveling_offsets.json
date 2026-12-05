@@ -1,0 +1,42 @@
+{
+  "build": "version-bc1bf755618240e8",
+  "offsets": {
+    "DataModel": {
+      "PlaceId": 384,
+      "JobId": 264
+    },
+    "Humanoid": {
+      "MaxHealth": 412
+    },
+    "IntValue": {
+      "Value": 160
+    },
+    "NumberValue": {
+      "Value": 160
+    },
+    "Workspace": {
+      "DistributedGameTime": 1216,
+      "CurrentCamera": 1184
+    },
+    "Camera": {
+      "Position": 228,
+      "Rotation": 192,
+      "FieldOfView": 296,
+      "ViewportSize": 708
+    },
+    "GuiObject": {
+      "Visible": 1397
+    },
+    "GuiBase2D": {
+      "AbsolutePosition": 244,
+      "AbsoluteSize": 252
+    },
+    "TextLabel": {
+      "ContentText": 3592
+    },
+    "StringValue": {
+      "Value": 160
+    }
+  },
+  "note": "StringValue.Value=160 verified against live CurrentQuest and SpinoSpino DFName; remaining fields from pinned rbxoffsets data."
+}

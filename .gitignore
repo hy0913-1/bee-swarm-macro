@@ -1,0 +1,7 @@
+__pycache__/
+artifacts/
+tools/github/
+.bss-runtime.lock
+*.key
+license*
+.env*

@@ -1,0 +1,98 @@
+{
+  "build": "version-4ea8e85481e34f46",
+  "client_version": "0.747.0.7471481",
+  "source": "https://rbxoffsets.com/api/v1/windows/offsets/version-4ea8e85481e34f46/json",
+  "coordinates": {
+    "FakeDataModel": {
+      "Pointer": 150530408,
+      "RealDataModel": 504
+    },
+    "Instance": {
+      "ChildrenEnd": 8,
+      "ChildrenStart": 112,
+      "ClassDescriptor": 24,
+      "ClassName": 8,
+      "NameContainer": 104,
+      "Parent": 96
+    },
+    "Player": {
+      "LocalPlayer": 280,
+      "ModelInstance": 672
+    },
+    "Model": {
+      "PrimaryPart": 576
+    },
+    "BasePart": {
+      "Primitive": 376
+    },
+    "Primitive": {
+      "Position": 212,
+      "Rotation": 176,
+      "AssemblyLinearVelocity": 224,
+      "AssemblyAngularVelocity": 236,
+      "Flags": 446,
+      "Size": 452,
+      "SimBody": 320
+    },
+    "Humanoid": {
+      "Health": 388,
+      "HipHeight": 392,
+      "RigType": 440,
+      "FloorMaterial": 376
+    },
+    "PrimitiveFlags": {
+      "Anchored": 2
+    },
+    "Workspace": {
+      "World": 1016
+    },
+    "World": {
+      "Gravity": 536
+    },
+    "PhysicsState": {
+      "Pose0": 116,
+      "Pose1": 188,
+      "Pose2": 260
+    }
+  },
+  "leveling": {
+    "DataModel": {
+      "PlaceId": 416,
+      "JobId": 264
+    },
+    "Humanoid": {
+      "MaxHealth": 416
+    },
+    "IntValue": {
+      "Value": 160
+    },
+    "NumberValue": {
+      "Value": 160
+    },
+    "Workspace": {
+      "DistributedGameTime": 1216,
+      "CurrentCamera": 1184
+    },
+    "Camera": {
+      "Position": 228,
+      "Rotation": 192,
+      "FieldOfView": 296,
+      "ViewportSize": 708
+    },
+    "GuiObject": {
+      "Visible": 837
+    },
+    "GuiBase2D": {
+      "AbsolutePosition": 244,
+      "AbsoluteSize": 252
+    },
+    "TextLabel": {
+      "ContentText": 2608
+    },
+    "StringValue": {
+      "Value": 160
+    }
+  },
+  "note": "Exact-build offsets. Live read-only validation: DataModel root, Third Sea place, own character position/health/max health, stats and StringValue.Value=160. GuiObject.Visible corrected to 837 after hidden panels returned 1 and an invalid 127 at dumped 1837; hidden panels correctly return 0 at 837. No process writes performed during this validation.",
+  "physics_note": "Live 4ea8 validation on the authorized pinned Third Sea session: all three SimBody PV states valid; guarded +2 stud hold tested for 0.8 seconds, HP remained 60060 and measured Y error was -0.1667 studs. Teleport to The Unearthly 2 Quest and full automated 4200 quest acceptance verified."
+}

@@ -1,0 +1,62 @@
+{
+  "Source": "Base layout from version-f0ea5da9412f4e35; FakeDataModel pointer verified against live version-bc1bf755618240e8",
+  "Roblox Version": "version-bc1bf755618240e8",
+  "Client Version": "0.746.486.7460000",
+  "Offsets": {
+    "FakeDataModel": {
+      "Pointer": 149645216,
+      "RealDataModel": 504
+    },
+    "Instance": {
+      "ChildrenEnd": 8,
+      "ChildrenStart": 112,
+      "ClassDescriptor": 24,
+      "ClassName": 8,
+      "NameContainer": 104,
+      "Parent": 96
+    },
+    "Player": {
+      "LocalPlayer": 280,
+      "ModelInstance": 672
+    },
+    "Model": {
+      "PrimaryPart": 576
+    },
+    "BasePart": {
+      "Primitive": 376
+    },
+    "Primitive": {
+      "Position": 212,
+      "Rotation": 176,
+      "AssemblyLinearVelocity": 224,
+      "AssemblyAngularVelocity": 236,
+      "Flags": 446,
+      "Size": 452,
+      "SimBody": 320
+    },
+    "Humanoid": {
+      "Health": 388,
+      "HipHeight": 392,
+      "RigType": 436,
+      "FloorMaterial": 376
+    },
+    "PrimitiveFlags": {
+      "Anchored": 2
+    },
+    "Workspace": {
+      "World": 1016
+    },
+    "World": {
+      "Gravity": 536
+    },
+    "PhysicsState": {
+      "Pose0": 116,
+      "Pose1": 188,
+      "Pose2": 260
+    }
+  },
+  "hold_layout_note": "Live bc1 tests show pose/velocity writes alone still fall, even at ~2.6 ms cadence. These fields are overwritten by physics. A successful write is not a physical hold guarantee.",
+  "anchor_layout_note": "Live bc1 test: raw Anchored bit stayed true while falling ~10 studs and taking damage. Not equivalent to the engine setter; deprecated in the macro.",
+  "surface_hold_note": "HipHeight grounded hover validated on live bc1 in safe-room and Dead Troupe Captain M1 tests, 2026-11-10. f0ea uses the archived layout and still needs friend-PC live validation. Requires a supporting surface; not an absolute world-space physics constraint.",
+  "sea_hold_note": "Live bc1 own-root SimBody pointer at Primitive+320; three adjacent 72-byte PV states at +116/+188/+260 validated through basis, COM relationship and a four-second normal-gravity hover test. Whole-client gravity remains unchanged. f0ea PhysicsState offsets are not verified and this feature fails closed on that build."
+}

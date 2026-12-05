@@ -1,0 +1,94 @@
+{
+  "build": "version-2c6fd5e09aaf4cfa",
+  "coordinates": {
+    "FakeDataModel": {
+      "Pointer": 148988776,
+      "RealDataModel": 504
+    },
+    "Instance": {
+      "ChildrenEnd": 8,
+      "ChildrenStart": 112,
+      "ClassDescriptor": 24,
+      "ClassName": 8,
+      "NameContainer": 104,
+      "Parent": 96
+    },
+    "Player": {
+      "LocalPlayer": 280,
+      "ModelInstance": 672
+    },
+    "Model": {
+      "PrimaryPart": 576
+    },
+    "BasePart": {
+      "Primitive": 376
+    },
+    "Primitive": {
+      "Position": 212,
+      "Rotation": 176,
+      "AssemblyLinearVelocity": 224,
+      "AssemblyAngularVelocity": 236,
+      "Flags": 446,
+      "Size": 452,
+      "SimBody": 320
+    },
+    "Humanoid": {
+      "Health": 388,
+      "HipHeight": 392,
+      "RigType": 440,
+      "FloorMaterial": 376
+    },
+    "PrimitiveFlags": {
+      "Anchored": 2
+    },
+    "Workspace": {
+      "World": 1016
+    },
+    "World": {
+      "Gravity": 536
+    },
+    "PhysicsState": {
+      "Pose0": 116,
+      "Pose1": 188,
+      "Pose2": 260
+    }
+  },
+  "leveling": {
+    "DataModel": {
+      "PlaceId": 416,
+      "JobId": 264
+    },
+    "Humanoid": {
+      "MaxHealth": 416
+    },
+    "IntValue": {
+      "Value": 160
+    },
+    "NumberValue": {
+      "Value": 160
+    },
+    "Workspace": {
+      "DistributedGameTime": 1216,
+      "CurrentCamera": 1184
+    },
+    "Camera": {
+      "Position": 228,
+      "Rotation": 192,
+      "FieldOfView": 296,
+      "ViewportSize": 708
+    },
+    "GuiObject": {
+      "Visible": 837
+    },
+    "GuiBase2D": {
+      "AbsolutePosition": 244,
+      "AbsoluteSize": 252
+    },
+    "TextLabel": {
+      "ContentText": 2608
+    },
+    "StringValue": {
+      "Value": 160
+    }
+  }
+}

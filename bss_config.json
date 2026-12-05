@@ -1,0 +1,168 @@
+{
+  "advanced_progression_enabled": true,
+  "balloon_conversion_enabled": true,
+  "balloon_interval_seconds": 1800,
+  "balloon_timeout": 180,
+  "ant_automation_enabled": true,
+  "planter_automation_enabled": true,
+  "planter_consumable_interval": 86400,
+  "quest_boosters_enabled": true,
+  "free_dispenser_enabled": true,
+  "field_bosses_enabled": true,
+  "field_boss_timeout": 600,
+  "sprout_automation_enabled": true,
+  "token_priority_enabled": true,
+  "sprinkler_enabled": true,
+  "quest_watchdog_seconds": 90,
+  "boss_efficiency_enabled": true,
+  "mythic_priority_enabled": true,
+  "full_ratio": 0.95,
+  "physics_move": true,
+  "token_walk_radius": 25,
+  "field_edge_margin": 4,
+  "monster_avoidance": true,
+  "monster_safe_distance": 12,
+  "monster_evade_trigger": 25,
+  "retreat_health_ratio": 0.25,
+  "resume_health_ratio": 0.85,
+  "fallback_field": "Spider Field",
+  "honey_reserve": 100000,
+  "shop_check_seconds": 1200,
+  "quest_npcs": [
+    "Black Bear",
+    "Brown Bear",
+    "Science Bear",
+    "Panda Bear",
+    "Mother Bear",
+    "Polar Bear",
+    "Honey Bee"
+  ],
+  "initial_quest_npc": "Black Bear",
+  "excluded_fields": [
+    "Ant Field"
+  ],
+  "minimum_bees": {
+    "Spider Field": 5,
+    "Strawberry Field": 5,
+    "Bamboo Field": 5,
+    "Pineapple Patch": 10,
+    "Stump Field": 10,
+    "Cactus Field": 15,
+    "Pumpkin Patch": 15,
+    "Pine Tree Forest": 15,
+    "Rose Field": 15,
+    "Ant Field": 20,
+    "Mountain Top Field": 25,
+    "Coconut Field": 35,
+    "Pepper Patch": 35
+  },
+  "hunt_monsters": true,
+  "monster_fields": {
+    "Spiders": [
+      "Spider Field"
+    ],
+    "Ladybugs": [
+      "Mushroom Field",
+      "Clover Field",
+      "Strawberry Field"
+    ],
+    "Rhino Beetles": [
+      "Blue Flower Field",
+      "Clover Field",
+      "Bamboo Field"
+    ],
+    "Mantises": [
+      "Pine Tree Forest",
+      "Pineapple Patch"
+    ],
+    "Scorpions": [
+      "Rose Field"
+    ],
+    "Werewolves": [
+      "Cactus Field"
+    ]
+  },
+  "navigation_timeout": 100,
+  "no_progress_seconds": 180,
+  "shop_names": [
+    "BasicShop",
+    "ProShop",
+    "Mountaintop"
+  ],
+  "mondo_loot_enabled": true,
+  "passive_avoid_fields": [
+    "Stump Field"
+  ],
+  "repeat_quest_npcs": [
+    "Brown Bear"
+  ],
+  "preferred_color_fields": {
+    "Blue": "Pine Tree Forest",
+    "White": "Pumpkin Patch",
+    "Red": "Rose Field"
+  },
+  "mob_hover_fields": [],
+  "mob_hover_height": 9,
+  "color_routing_mode": "adaptive",
+  "color_field_candidates": {
+    "Red": [
+      "Rose Field",
+      "Pepper Patch"
+    ],
+    "Blue": [
+      "Pine Tree Forest",
+      "Mountain Top Field"
+    ],
+    "White": [
+      "Pumpkin Patch",
+      "Coconut Field"
+    ]
+  },
+  "compare_35_fields_enabled": true,
+  "wealth_clock_enabled": true,
+  "commando_enabled": true,
+  "commando_interval": 1800,
+  "commando_timeout": 120,
+  "quest_auto_refresh_enabled": true,
+  "mondo_gather_enabled": true,
+  "mondo_gather_clearance": 36,
+  "mob_hover_heights": {
+    "Clover Field": 4
+  },
+  "priority_quest_npc": "Black Bear",
+  "quest_balance_enabled": true,
+  "quest_balance_mode": "black_primary",
+  "brown_quest_slice_seconds": 600,
+  "black_quest_slice_seconds": 300,
+  "corner_kite_fields": [
+    "Clover Field",
+    "Pine Tree Forest",
+    "Pineapple Patch",
+    "Bamboo Field",
+    "Spider Field",
+    "Sunflower Field",
+    "Strawberry Field",
+    "Mushroom Field",
+    "Rose Field",
+    "Blue Flower Field"
+  ],
+  "corner_kite_trigger": 22,
+  "corner_kite_margin": 15,
+  "auto_recover_enabled": true,
+  "auto_reconnect_enabled": true,
+  "account": "",
+  "private_server_url": "",
+  "private_server_only": true,
+  "private_server_job_id": "",
+  "auto_buy": false,
+  "purchase_goals": [],
+  "ui_click_delay_ms": 40,
+  "npc_hover_delay_ms": 35,
+  "gather_click_interval": 0.3,
+  "notes": "친구 PC에서 현재 계정과 브섭을 직접 등록하세요. 장비 구매 꺼짐.",
+  "prevent_system_sleep": true,
+  "mondo_fight_enabled": true,
+  "mondo_attack_distance": 22,
+  "mondo_fight_timeout": 600,
+  "mondo_no_damage_seconds": 90
+}

@@ -1,0 +1,111 @@
+{
+  "build": "version-a6be0dc9d0dd480e",
+  "coordinates": {
+    "FakeDataModel": {
+      "Pointer": 150501000,
+      "RealDataModel": 504
+    },
+    "Instance": {
+      "ChildrenEnd": 8,
+      "ChildrenStart": 112,
+      "ClassDescriptor": 24,
+      "ClassName": 8,
+      "NameContainer": 104,
+      "Parent": 96
+    },
+    "Player": {
+      "LocalPlayer": 280,
+      "ModelInstance": 704
+    },
+    "Model": {
+      "PrimaryPart": 584
+    },
+    "BasePart": {
+      "Primitive": 376
+    },
+    "Primitive": {
+      "Position": 212,
+      "Rotation": 176,
+      "AssemblyLinearVelocity": 224,
+      "AssemblyAngularVelocity": 236,
+      "Flags": 446,
+      "Size": 452,
+      "SimBody": 320
+    },
+    "Humanoid": {
+      "Health": 388,
+      "HipHeight": 392,
+      "RigType": 440,
+      "FloorMaterial": 376
+    },
+    "PrimitiveFlags": {
+      "Anchored": 2
+    },
+    "Workspace": {
+      "World": 1032
+    },
+    "World": {
+      "Gravity": 528
+    },
+    "PhysicsState": {
+      "Pose0": 124,
+      "Pose1": 196,
+      "Pose2": 268
+    }
+  },
+  "leveling": {
+    "DataModel": {
+      "PlaceId": 416,
+      "JobId": 264
+    },
+    "Humanoid": {
+      "MaxHealth": 416
+    },
+    "IntValue": {
+      "Value": 160
+    },
+    "NumberValue": {
+      "Value": 160
+    },
+    "Workspace": {
+      "DistributedGameTime": 1224,
+      "CurrentCamera": 1192
+    },
+    "Camera": {
+      "Position": 228,
+      "Rotation": 192,
+      "FieldOfView": 296,
+      "ViewportSize": 708
+    },
+    "GuiObject": {
+      "Visible": 837
+    },
+    "GuiBase2D": {
+      "AbsolutePosition": 244,
+      "AbsoluteSize": 252
+    },
+    "TextLabel": {
+      "ContentText": 2608
+    },
+    "StringValue": {
+      "Value": 160
+    }
+  },
+  "ui": {
+    "TextLabel": 2608,
+    "TextButton": 3248,
+    "TextBox": 2600
+  },
+  "client_version": "0.749.0.7491426",
+  "source": "https://rbxoffsets.com/api/v1/windows/offsets/version-a6be0dc9d0dd480e/diff",
+  "source_sha256": "39db40027352f6913b09b5a8de63fe2d28785c41a5515440f748f4b807ad3e4d",
+  "verification": {
+    "method": "live_read_only",
+    "engine_and_ui_read_checked": true,
+    "bss_end_to_end_checked": false,
+    "movement_write_checked": false,
+    "observed_game": "Sol’s RNG",
+    "notes": "DataModel, own character and parent links, health/max health, root pose/size, SimBody PVs at 124/196/268, gravity, UI rectangle/visibility and TextLabel/TextButton/TextBox reads corroborated on this exact Windows build. No input or process writes. StringValue field at 160 checked on empty game ItemList values only. Bee Swarm quest/field movement requires a separate live test."
+  },
+  "notes": "Use this build with the accompanying Python code update. FakeDataModel.Pointer=150501000 and GuiObject.Visible=837 selected from the upstream verified column and corroborated live; mirrored alternatives selected stale DataModel/invalid visibility. SimBody state span shifted +8 on this exact build; old 116/188/260 rejected. This is not an end-to-end Bee Swarm validation."
+}
